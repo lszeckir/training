@@ -55,6 +55,8 @@ a:hover strong{text-decoration:underline}
 .col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;background:none;border:0;border-radius:0;padding:0}
 .col i{display:block;width:100%;flex:none}
 .hz{gap:3px}.hz span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:10px;color:var(--mut)}.hz i{display:block;width:100%;border-radius:3px 3px 0 0;flex:none}
+.lg{display:inline-flex;align-items:center;padding:5px 12px}.lg[aria-pressed=true]{background:var(--card);color:var(--ink);border:2px solid var(--ink)}
+.meses{position:relative;height:18px}.mes{position:absolute;top:2px;white-space:nowrap}
 .axis{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
 </style>
 </head>
@@ -104,7 +106,7 @@ const l=el('span');if(k){const i=el('i');i.style.setProperty('--k',`var(--${k})`
 
 const HOJE=iso(new Date());
 const P={ytd:['Year to date',()=>HOJE.slice(0,4)+'-01-01'],d7:['7 dias',()=>move(HOJE,0,0,-6)],d21:['21 dias',()=>move(HOJE,0,0,-20)],m3:['3 meses',()=>move(HOJE,0,-3,1)],m12:['12 meses',()=>move(HOJE,-1,0,1)],all:['All time',()=>'']};
-let preset='ytd',de=P.ytd[1](),ate=HOJE,comp='ano',mode='t',gran='w',zs='';
+let preset='ytd',de=P.ytd[1](),ate=HOJE,comp='ano',mode='t',gran='w',zs='',sel='';
 let todos=[],desde=null,cur=[],ant=null,token=0,mcp;
 
 function periodoAnt(){if(!de)return null;if(comp=='ano')return[move(de,-1,0,0),move(ate,-1,0,0)];
@@ -148,12 +150,17 @@ for(const a of cur)B.get(key(a.d.slice(0,10)))?.push(a);
 const val=a=>mode=='t'?sum(a,'t'):a.length,fmt=v=>mode=='t'?hm(v):v+(v==1?' sessão':' sessões'),max=Math.max(1,...[...B.values()].map(val));
 const lab=s=>g=='m'?s.slice(5,7)+'/'+s.slice(2,4):dm(s);
 $('total').textContent=fmt(val(cur));
-$('leg').replaceChildren(...K.map(k=>{const e=el('span'),i=el('i');i.style.setProperty('--k',`var(--${k})`);e.append(i,N[k]+' '+fmt(val(cur.filter(a=>a.k==k))));return e}));
+$('leg').replaceChildren(...K.map(k=>{const e=btn('',sel==k,()=>{sel=sel==k?'':k;chart()}),i=el('i');e.className='lg';if(sel&&sel!=k)e.style.opacity='.45';i.style.setProperty('--k',`var(--${k})`);e.append(i,N[k]+' '+fmt(val(cur.filter(a=>a.k==k))));return e}));
 $('mo').replaceChildren(btn('Tempo',mode=='t',()=>{mode='t';chart()}),btn('Sessões',mode=='n',()=>{mode='n';chart()}),...(n>31&&n<=400?[btn('Semanal',gran=='w',()=>{gran='w';chart()}),btn('Mensal',gran=='m',()=>{gran='m';chart()})]:[]));
 $('plot').replaceChildren(...[...B].map(([s,w])=>{const b=el('button','col');
-for(const k of [...K].reverse()){const i=el('i');i.style.cssText=`height:${val(w.filter(a=>a.k==k))/max*100}%;background:var(--${k})`;b.append(i)}
+for(const k of [...K].reverse()){const i=el('i');i.style.cssText=`height:${val(w.filter(a=>a.k==k))/max*100}%;background:var(--${k});opacity:${sel&&sel!=k?.12:1}`;b.append(i)}
 const txt=(g=='w'?'Semana de ':'')+lab(s)+': '+fmt(val(w));b.setAttribute('aria-label',txt);b.onclick=()=>$('info').textContent=txt+'. '+K.map(k=>N[k]+' '+fmt(val(w.filter(a=>a.k==k)))).join(', ');return b}));
-const ks=[...B.keys()];$('axis').replaceChildren(...[ks[0],ks[ks.length>>1],ks[ks.length-1]].map(s=>el('span','',s?lab(s):'')))}
+const ks=[...B.keys()];
+if(g=='d')$('axis').replaceChildren(...[ks[0],ks[ks.length>>1],ks[ks.length-1]].map(x=>el('span','',x?lab(x):'')));
+else{const marks=[];let last='';ks.forEach((x,i)=>{const m=(g=='w'?move(x,0,0,6):x+'-01').slice(0,7),c=m>ate.slice(0,7)?ate.slice(0,7):m;if(c!=last){marks.push([i,c]);last=c}});
+const passo=Math.ceil(marks.length/12);
+$('axis').replaceChildren(...marks.filter((_,j)=>j%passo==0).map(([i,m])=>{const e=el('span','mes',D(m+'-01').toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+(marks.length>13?' '+m.slice(2,4):''));e.style.left=i/ks.length*100+'%';return e}))}
+$('axis').className=g=='d'?'axis':'axis meses'}
 
 const ZR=[150,159,168,177,182,189],ZBK=[143,159,166,177,182,189],ZC=['#4fc3a1','#b8da45','#efbc3c','#f29138','#ee6535','#e5483f','#a82a55'],ZN=['Z1 Recovery','Z2 Aerobic','Z3 Tempo','Z4 SubThreshold','Z5A SuperThreshold','Z5B Aerobic Capacity','Z5C Anaerobic Capacity'];
 const zi=(h,T)=>{const i=T.findIndex(m=>h<=m);return i<0?6:i};
