@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Treinos do Luciano Szeckir</title>
+<meta name="claude:search" content="Painel de treinos de triathlon ligado ao Strava. Permite escolher um intervalo de datas, comparar com o período anterior, ver volume por modalidade, zonas de frequência cardíaca, recordes e últimas atividades, e ver a contagem regressiva das próximas provas e suas metas.">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f1ec;--card:#faf9f5;--ink:#161613;--mut:#6f6e67;--line:#d9d6cc;--S:#62d0fa;--B:#cdf25a;--R:#ee6535;--F:#a18cf0;--St:#0b7ca8;--Bt:#5c7a00;--Rt:#c4430f;--Ft:#6a4fd0;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141412;--card:#1d1d1a;--ink:#f1f0ea;--mut:#a3a298;--line:#383731;--St:#62d0fa;--Bt:#cdf25a;--Rt:#ff7c4a;--Ft:#b6a4ff;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#141412;--card:#1d1d1a;--ink:#f1f0ea;--mut:#a3a298;--line:#383731;--St:#62d0fa;--Bt:#cdf25a;--Rt:#ff7c4a;--Ft:#b6a4ff;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:20px 16px}
+h1,h2,.big,.num{font-family:'Big Shoulders Display',Impact,sans-serif;font-weight:900;line-height:1}
+h1{font-size:clamp(3rem,11vw,6rem);overflow-wrap:anywhere}
+h2{font-size:2rem;margin:44px 0 14px}
+small,p{color:var(--mut)}
+#prova{background:#161613;color:#f1f0ea;padding:22px;margin:22px 0;border-radius:24px}
+#prova small{color:#cdf25a}
+#dias{font-size:clamp(5rem,26vw,11rem);display:block;color:#cdf25a}
+button,select{font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:7px 14px;cursor:pointer}
+input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 12px}
+em{font-style:normal;font-weight:600;color:var(--ink);white-space:nowrap}
+.lane{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);background:var(--card);border:1px solid var(--line);border-radius:24px;overflow:hidden;margin-bottom:14px}
+.lane header{background:var(--k);color:#161613;padding:20px;display:flex;flex-direction:column}
+.lane header em{color:#161613}
+.lane h3{font:700 1.5rem 'Big Shoulders Display',Impact,sans-serif}
+.lane .num{font-size:3.6rem;margin:auto 0 4px}
+.lane dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px;padding:20px}
+.lane dt,.lane dl small{font-size:12px;color:var(--mut);display:block}
+.lane dd{margin:0;font:700 1.8rem 'Big Shoulders Display',Impact,sans-serif}
+.lane>.ln{grid-column:1/-1;padding:12px 20px;border:0;border-top:1px solid var(--line)}
+@media(max-width:600px){.lane{grid-template-columns:1fr}}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.tot,.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.tot{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:20px}
+.big{font-size:2.4rem;display:block}
+.card,.box{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;min-width:0}
+.card{border-top:6px solid var(--k)}
+.card h3{font:900 2rem 'Big Shoulders Display',Impact,sans-serif;color:var(--t)}
+.num{font-size:5rem;margin:10px 0}
+.num small{font-size:1.5rem;margin-left:6px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stats b{display:block;font:700 1.8rem 'Big Shoulders Display',Impact,sans-serif}
+.long{display:block;border-top:1px solid var(--line);margin-top:18px;padding-top:14px;color:inherit;text-decoration:none}
+.ln{display:grid;grid-template-columns:1fr auto auto;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;align-items:baseline}
+.ln i,#leg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;background:var(--k)}
+a:hover strong{text-decoration:underline}
+#leg{display:flex;flex-wrap:wrap;gap:6px 20px;margin:8px 0}
+.plot{display:flex;gap:2px;height:260px;margin-top:18px}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;background:none;border:0;border-radius:0;padding:0}
+.col i{display:block;width:100%;flex:none}
+.hz{gap:3px}.hz span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:10px;color:var(--mut)}.hz i{display:block;width:100%;border-radius:3px 3px 0 0;flex:none}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Luciano Szeckir</h1>
+<div class="bar" id="pre"></div>
+<div class="bar"><label>De <input type="date" id="de"></label><label>até <input type="date" id="ate"></label></div>
+<div class="bar" id="cmp"></div><small id="cmpn"></small> <small id="msg" aria-live="polite"></small>
+
+<section id="prova">
+<small>Próxima prova</small>
+<div class="big" id="pn"></div>
+<span class="big" id="dias"></span><div id="pd"></div>
+<p id="pm" class="big" style="color:inherit;font-size:1.4rem;margin-top:14px"></p>
+<div id="prox"></div>
+</section>
+
+<div class="tot" id="tot"></div>
+<h2>Por modalidade</h2><div id="mod"></div>
+<h2>Volume acumulado</h2><div class="box">
+<small>Total no período</small><div class="num" id="total"></div><div id="leg"></div>
+<div class="bar" id="mo"></div>
+<div class="plot" id="plot"></div><div class="axis" id="axis"></div><p id="info" aria-live="polite">Toque em uma barra para ver os detalhes.</p></div>
+<h2>Zonas de frequência cardíaca</h2><div class="box">
+<div class="bar" id="zf" style="margin:0"></div><p id="zn" style="margin-top:10px"></p>
+<div class="plot hz" id="hz"></div><div class="axis" id="hza"></div><div id="zl" style="margin-top:14px"></div></div>
+<h2>Últimos treinos</h2><div id="ult"></div>
+<h2>Recordes no Strava</h2><p>De todos os anos. Toque para abrir a atividade.</p><div id="rec"></div>
+</main>
+<script>
+const $=i=>document.getElementById(i),N={S:'Natação',B:'Bike',R:'Corrida',F:'Força'},K=Object.keys(N);
+const PROVAS=[{nome:'T100 Florianópolis',data:'2027-04-18',dist:'T100 Distance',meta:'Meta: pódio 25-29, sub 4h'},{nome:'NB 42k Porto Alegre',data:'2027-08-22',dist:'Maratona, 42,195 km',meta:'Meta: 2h5x'}];
+const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const hm=s=>{const m=Math.round(s/60);return (m/60|0)+'h'+String(m%60).padStart(2,'0')};
+const mmss=s=>{s=Math.round(s);return (s/60|0)+':'+String(s%60).padStart(2,'0')};
+const clock=s=>s<3600?mmss(s):(s/3600|0)+':'+String((s%3600)/60|0).padStart(2,'0')+':'+String(Math.round(s%60)).padStart(2,'0');
+const nf=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:1});
+const sum=(a,f)=>a.reduce((x,y)=>x+(y[f]||0),0);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const D=s=>new Date(s+'T12:00'),br=s=>D(s).toLocaleDateString('pt-BR'),dm=s=>s.slice(8,10)+'/'+s.slice(5,7);
+const move=(s,y,m,d)=>{const x=D(s);x.setFullYear(x.getFullYear()+y,x.getMonth()+m,x.getDate()+d);return iso(x)};
+const btn=(label,on,fn)=>{const b=el('button','',label);b.setAttribute('aria-pressed',on);b.onclick=fn;return b};
+const link=(id,left,right,note,k)=>{const a=el(id?'a':'div','ln');if(id&&/^i?\d+$/.test(id)){a.href=(id[0]=='i'?'https://intervals.icu/activities/':'https://www.strava.com/activities/')+id;a.target='_blank';a.rel='noopener'}
+const l=el('span');if(k){const i=el('i');i.style.setProperty('--k',`var(--${k})`);l.append(i)}l.append(left);a.append(l,el('strong','',right),el('small','',note));return a};
+
+const HOJE=iso(new Date());
+const P={ytd:['Year to date',()=>HOJE.slice(0,4)+'-01-01'],d7:['7 dias',()=>move(HOJE,0,0,-6)],d21:['21 dias',()=>move(HOJE,0,0,-20)],m3:['3 meses',()=>move(HOJE,0,-3,1)],m12:['12 meses',()=>move(HOJE,-1,0,1)],all:['All time',()=>'']};
+let preset='ytd',de=P.ytd[1](),ate=HOJE,comp='ano',mode='t',gran='w',zs='';
+let todos=[],desde=null,cur=[],ant=null,token=0,mcp;
+
+function periodoAnt(){if(!de)return null;if(comp=='ano')return[move(de,-1,0,0),move(ate,-1,0,0)];
+const n=Math.round((D(ate)-D(de))/864e5)+1;return[move(de,0,0,-n),move(de,0,0,-1)]}
+const entre=(a,b)=>todos.filter(x=>x.d.slice(0,10)>=a&&x.d.slice(0,10)<=b);
+function delta(v,o){const e=el('em');if(o==null)return e;e.textContent=o?(v>=o?'▲ ':'▼ ')+Math.abs(Math.round((v/o-1)*100))+'%':'sem base';return e}
+
+function render(){cur=entre(de||'0000',ate);const p=periodoAnt();ant=p?entre(...p):null;
+$('pre').replaceChildren(...Object.keys(P).map(k=>btn(P[k][0],preset==k,()=>{preset=k;de=P[k][1]();ate=HOJE;load()})));
+$('de').value=de;$('ate').value=ate;
+$('cmp').hidden=!p;$('cmp').replaceChildren(btn('Ano anterior',comp=='ano',()=>{comp='ano';load()}),btn('Período anterior',comp=='per',()=>{comp='per';load()}));
+$('cmpn').textContent=p?'Comparado com '+br(p[0])+' a '+br(p[1])+'.':'All time não tem comparativo.';
+const dias=a=>new Set(a.map(x=>x.d.slice(0,10))).size;
+const T=(l,f,fmt)=>{const d=el('div'),o=ant&&f(ant);d.append(el('span','big',fmt(f(cur))),el('small','',l+(ant?', antes '+fmt(o)+' ':'')),delta(f(cur),o));return d};
+$('tot').replaceChildren(T('em movimento',a=>sum(a,'t'),hm),T('km',a=>Math.round(sum(a,'km')),nf),T('treinos',a=>a.length,nf),T('dias ativos',dias,nf));
+lanes();chart();hist();
+$('ult').replaceChildren(...(cur.length?cur.slice(0,10).map(a=>link(a.id,a.n,a.km?nf(a.km)+' km':hm(a.t),dm(a.d),a.k)):[el('p','','Nenhum treino nesse intervalo.')]))}
+
+const media=(a,f)=>{const v=a.filter(x=>x[f]);return v.length?Math.round(v.reduce((q,x)=>q+x[f]*x.t,0)/sum(v,'t')):null};
+const ritmo=(a,k)=>{const d=a.filter(x=>x.km>0),km=sum(d,'km'),t=sum(d,'t');return km&&t?(k=='B'?km/t*3600:k=='S'?t/km/10:t/km):null};
+const fr=(v,k)=>v==null?'–':k=='B'?nf(v)+' km/h':mmss(v)+(k=='S'?' /100m':' /km');
+function lanes(){$('mod').replaceChildren(...K.map(k=>{const a=cur.filter(x=>x.k==k),o=ant&&ant.filter(x=>x.k==k),c=el('article','lane');c.style.setProperty('--k',`var(--${k})`);
+const head=el('header'),val=x=>k=='F'?hm(sum(x,'t')):nf(Math.round(sum(x,'km')))+' km';
+head.append(el('h3','',N[k]),el('span','num',val(a)));if(o){const s=el('span','',`antes ${val(o)} `);s.append(delta(sum(a,k=='F'?'t':'km'),sum(o,k=='F'?'t':'km')));head.append(s)}
+const st=el('dl'),add=(l,v,sub)=>{const d=el('div');d.append(el('dt','',l),el('dd','',v));if(sub)d.append(el('small','',sub));st.append(d)};
+add('Treinos',a.length,o&&'antes '+o.length);
+if(k!='F'){add('Tempo',hm(sum(a,'t')),o&&'antes '+hm(sum(o,'t')));add(k=='B'?'Velocidade média':'Ritmo médio',fr(ritmo(a,k),k),o&&'antes '+fr(ritmo(o,k),k))}
+if(k=='B'||k=='R')add('Altimetria',nf(Math.round(sum(a,'up')))+' m',o&&'antes '+nf(Math.round(sum(o,'up')))+' m');
+const cob=a.filter(x=>x.hr).length+' treinos com FC';
+const hr=media(a,'hr');add('FC média',hr?hr+' bpm':'–',cob);
+if(k=='B'){const w=media(a,'w');add('Potência média',w?w+' W':'–',cob)}
+c.append(head,st);
+const L=a.reduce((m,x)=>!m||x.t>m.t?x:m,null);
+if(L)c.append(link(L.id,'Mais longo: '+L.n,hm(L.t)+(L.km?', '+nf(L.km)+' km':''),dm(L.d)));
+return c}))}
+
+function chart(){const ini=de||(cur.length?cur[cur.length-1].d.slice(0,10):ate),n=Math.round((D(ate)-D(ini))/864e5)+1;
+const g=n<=31?'d':n>400?'m':gran,B=new Map(),key=s=>g=='d'?s:g=='m'?s.slice(0,7):move(s,0,0,-((D(s).getDay()+6)%7));
+for(let s=ini;s<=ate;s=move(s,0,0,1))B.has(key(s))||B.set(key(s),[]);
+for(const a of cur)B.get(key(a.d.slice(0,10)))?.push(a);
+const val=a=>mode=='t'?sum(a,'t'):a.length,fmt=v=>mode=='t'?hm(v):v+(v==1?' sessão':' sessões'),max=Math.max(1,...[...B.values()].map(val));
+const lab=s=>g=='m'?s.slice(5,7)+'/'+s.slice(2,4):dm(s);
+$('total').textContent=fmt(val(cur));
+$('leg').replaceChildren(...K.map(k=>{const e=el('span'),i=el('i');i.style.setProperty('--k',`var(--${k})`);e.append(i,N[k]+' '+fmt(val(cur.filter(a=>a.k==k))));return e}));
+$('mo').replaceChildren(btn('Tempo',mode=='t',()=>{mode='t';chart()}),btn('Sessões',mode=='n',()=>{mode='n';chart()}),...(n>31&&n<=400?[btn('Semanal',gran=='w',()=>{gran='w';chart()}),btn('Mensal',gran=='m',()=>{gran='m';chart()})]:[]));
+$('plot').replaceChildren(...[...B].map(([s,w])=>{const b=el('button','col');
+for(const k of [...K].reverse()){const i=el('i');i.style.cssText=`height:${val(w.filter(a=>a.k==k))/max*100}%;background:var(--${k})`;b.append(i)}
+const txt=(g=='w'?'Semana de ':'')+lab(s)+': '+fmt(val(w));b.setAttribute('aria-label',txt);b.onclick=()=>$('info').textContent=txt+'. '+K.map(k=>N[k]+' '+fmt(val(w.filter(a=>a.k==k)))).join(', ');return b}));
+const ks=[...B.keys()];$('axis').replaceChildren(...[ks[0],ks[ks.length>>1],ks[ks.length-1]].map(s=>el('span','',s?lab(s):'')))}
+
+const ZR=[150,159,168,177,182,189],ZBK=[143,159,166,177,182,189],ZC=['#4fc3a1','#b8da45','#efbc3c','#f29138','#ee6535','#e5483f','#a82a55'],ZN=['Z1 Recovery','Z2 Aerobic','Z3 Tempo','Z4 SubThreshold','Z5A SuperThreshold','Z5B Aerobic Capacity','Z5C Anaerobic Capacity'];
+const zi=(h,T)=>{const i=T.findIndex(m=>h<=m);return i<0?6:i};
+const faixa=(T,i)=>i==0?'até '+T[0]:i==6?(T[5]+1)+'+':(T[i-1]+1)+' a '+T[i];
+function hist(){const B={},Z=Array(7).fill(0);let n=0,tem=0;
+for(const a of cur){if(zs&&a.k!=zs)continue;tem++;if(!a.z||!Object.keys(a.z).length)continue;n++;const T=a.k=='B'?ZBK:ZR;
+for(const h in a.z){const z=zi(+h,T),b=Math.floor(h/5)*5;(B[b]??=Array(7).fill(0))[z]+=a.z[h];Z[z]+=a.z[h]}}
+$('zf').replaceChildren(...[['','Todos'],['R','Corrida'],['B','Bike'],['S','Natação']].map(([k,l])=>btn(l,zs==k,()=>{zs=k;hist()})));
+$('zn').textContent=`Minutos por faixa de 5 bpm, pelo registro de FC. ${n} de ${tem} treinos com FC lida.`;
+const bs=Object.keys(B).map(Number),lo=Math.min(...bs),hi=Math.max(...bs),tot=Z.reduce((x,y)=>x+y,0),max=Math.max(1,...bs.map(b=>B[b].reduce((x,y)=>x+y,0))),V=[];
+if(bs.length)for(let v=lo;v<=hi;v+=5)V.push(v);
+$('hz').replaceChildren(...V.map(v=>{const c=el('span'),p=B[v]||[],m=Math.round(p.reduce((x,y)=>x+y,0)/60);c.title=v+' a '+(v+4)+' bpm: '+m+' min';c.append(el('small','',V.length<30&&m?m:''));
+for(let z=6;z>=0;z--)if(p[z]){const i=el('i');i.style.height=p[z]/max*90+'%';i.style.background=ZC[z];c.append(i)}return c}));
+$('hza').replaceChildren(...(V.length?[lo,Math.round((lo+hi)/10)*5,hi].map(v=>el('span','',v+' bpm')):[]));
+$('zl').replaceChildren(...ZN.map((z,i)=>{const r=zs=='B'?faixa(ZBK,i):zs?faixa(ZR,i):faixa(ZR,i)==faixa(ZBK,i)?faixa(ZR,i):faixa(ZR,i)+' (bike '+faixa(ZBK,i)+')';
+const e=link(null,z+', '+r+' bpm',hm(Z[i]),(tot?Math.round(Z[i]/tot*100):0)+'%');e.style.borderLeft='8px solid '+ZC[i];e.style.paddingLeft='10px';return e}))}
+
+const load=()=>render();
+const RECS=[['1 km','3:14',2023,'8972251086'],['5 km','18:22',2023,'9821850161'],['10 km','38:56',2026,'17562283109'],['Meia maratona','1:26:08',2026,'20540548436'],['Maratona','3:17:16',2023,'9201415031'],['Potência 5 min','296 W',2025,'16230686351'],['Potência 20 min','244 W',2026,'17469692341'],['Potência 1 h','215 W',2025,'16181007344']];
+function prova(){const h=D(HOJE);const F=PROVAS.map(p=>({...p,n:Math.round((D(p.data)-h)/864e5)})).filter(p=>p.n>=0);
+if(!F.length){$('prova').hidden=true;return}const [p,...resto]=F;
+$('pn').textContent=p.nome;$('dias').textContent=p.n;$('pd').textContent=(p.n>1?'dias para a largada, em ':p.n==1?'dia para a largada, em ':'É hoje, ')+br(p.data)+'. '+p.dist+'.';$('pm').textContent=p.meta;
+$('prox').replaceChildren(...resto.map(r=>{const e=el('div','',`Depois: ${r.nome}, em ${br(r.data)} (${r.n} dias). ${r.dist}. ${r.meta}.`);e.style.cssText='border-top:1px solid #555;margin-top:14px;padding-top:10px';return e}))}
+prova();render();
+for(const i of ['de','ate'])$(i).onchange=()=>{const a=$('de').value,b=$('ate').value;if(a&&b&&a<=b){preset='';de=a;ate=b;load()}};
+$('rec').replaceChildren(...RECS.map(r=>link(r[3],r[0],r[1],String(r[2]))));
+(async()=>{$('msg').textContent='Carregando…';
+try{const j=await(await fetch('data.json',{cache:'no-store'})).json();todos=j.activities.sort((a,b)=>b.d.localeCompare(a.d));render();
+$('msg').textContent='Atualizado em '+new Date(j.at).toLocaleString('pt-BR')}
+catch{$('msg').textContent='Não foi possível carregar os dados.'}})();
+</script>
+</body>
+</html>
