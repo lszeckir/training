@@ -22,15 +22,31 @@ def esporte(t):
     if re.search('Run', t): return 'R'
     return 'F' if t == 'WeightTraining' else None
 
-def histograma(aid):
-    """Segundos em cada bpm, a partir do registro do treino."""
-    s = {x['type']: x.get('data') or [] for x in get(f'/activity/{aid}/streams.json?types=heartrate,time')}
+DURACOES = [5, 15, 30, 60, 120, 180, 300, 480, 600, 900, 1200, 1800, 2700, 3600]
+
+def melhores(t, w):
+    """Melhor potência média para cada duração."""
+    seg = []
+    for i in range(min(len(t), len(w))):
+        passo = t[i + 1] - t[i] if i + 1 < len(t) else 1
+        # pausas longas contam como zero
+        seg.append(w[i] or 0)
+        seg.extend([(w[i] or 0) if passo <= 10 else 0] * (min(passo, 3600) - 1))
+    soma = [0]
+    for v in seg:
+        soma.append(soma[-1] + v)
+    return {str(d): round(max(soma[i + d] - soma[i] for i in range(len(soma) - d)) / d)
+            for d in DURACOES if len(seg) >= d}
+
+def detalhes(aid, potencia):
+    """Segundos em cada bpm e melhores potências, a partir do registro do treino."""
+    s = {x['type']: x.get('data') or [] for x in get(f'/activity/{aid}/streams.json?types=heartrate,watts,time')}
     hr, t, z = s.get('heartrate', []), s.get('time', []), {}
     for i in range(len(hr) - 1):
         if hr[i] and i + 1 < len(t):
             k = str(round(hr[i]))
             z[k] = z.get(k, 0) + min(t[i + 1] - t[i], 10)  # ignora pausas longas
-    return z
+    return {'z': z, 'p': melhores(t, s.get('watts', [])) if potencia else {}}
 
 def main():
     try:
@@ -52,14 +68,15 @@ def main():
                 't': a.get('moving_time') or 0, 'km': km, 'up': a.get('total_elevation_gain') or 0,
                 'hr': a.get('average_heartrate') or 0,
                 'w': (a.get('icu_average_watts') or 0) if a.get('device_watts') else 0}
-        if item['hr']:
-            if item['id'] not in cache:
+        potencia = k == 'B' and bool(a.get('device_watts'))
+        if item['hr'] or potencia:
+            if 'z' not in cache.get(item['id'], {}):
                 try:
-                    cache[item['id']] = histograma(item['id'])
+                    cache[item['id']] = detalhes(item['id'], potencia)
                     time.sleep(0.2)
                 except Exception as e:  # tenta de novo na próxima execução
-                    print('FC não lida', item['id'], e)
-            item['z'] = cache.get(item['id'], {})
+                    print('Registro não lido', item['id'], e)
+            item.update(cache.get(item['id'], {}))
         lista.append(item)
     json.dump(cache, open('cache.json', 'w'))
     if not lista:

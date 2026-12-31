@@ -57,12 +57,17 @@ a:hover strong{text-decoration:underline}
 .hz{gap:3px}.hz span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:10px;color:var(--mut)}.hz i{display:block;width:100%;border-radius:3px 3px 0 0;flex:none}
 .lg{display:inline-flex;align-items:center;padding:5px 12px}.lg[aria-pressed=true]{background:var(--card);color:var(--ink);border:2px solid var(--ink)}
 .meses{position:relative;height:18px}.mes{position:absolute;top:2px;white-space:nowrap}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:6px;overflow-x:auto;background:var(--bg);padding:10px 0}nav button{white-space:nowrap;padding:5px 12px}
+h2{scroll-margin-top:60px}#prova{scroll-margin-top:60px}
+#parc{border-top:1px solid #555;margin-top:14px;padding-top:12px}.perna{display:grid;grid-template-columns:1fr auto 72px;gap:4px 10px;padding:7px 0;border-bottom:1px solid #444;text-align:left}.perna strong{text-align:right}.perna em{grid-column:1/-1;color:#cdf25a;font-weight:400;font-size:13px;white-space:normal}
+#cal{display:grid;grid-template-rows:repeat(7,13px);grid-auto-flow:column;grid-auto-columns:13px;gap:3px;overflow-x:auto}.dia{padding:0;border-radius:3px;width:13px;height:13px}
 .axis{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
 </style>
 </head>
 <body>
 <main>
 <h1>Luciano Szeckir</h1>
+<nav id="nav"></nav>
 <div class="bar" id="pre"></div>
 <div class="bar"><label>De <input type="date" id="de"></label><label>até <input type="date" id="ate"></label></div>
 <div class="bar" id="cmp"></div><small id="cmpn"></small> <small id="msg" aria-live="polite"></small>
@@ -72,6 +77,7 @@ a:hover strong{text-decoration:underline}
 <div class="big" id="pn"></div>
 <span class="big" id="dias"></span><div id="pd"></div>
 <p id="pm" class="big" style="color:inherit;font-size:1.4rem;margin-top:14px"></p>
+<div id="parc" hidden></div>
 <div id="prox"></div>
 </section>
 
@@ -81,6 +87,10 @@ a:hover strong{text-decoration:underline}
 <small>Total no período</small><div class="num" id="total"></div><div id="leg"></div>
 <div class="bar" id="mo"></div>
 <div class="plot" id="plot"></div><div class="axis" id="axis"></div><p id="info" aria-live="polite">Toque em uma barra para ver os detalhes.</p></div>
+<h2>Constância</h2><div class="box"><div class="tot" id="seq" style="margin:0 0 14px"></div><div id="cal"></div><p id="dinfo" aria-live="polite">Toque em um dia para ver os treinos.</p><p id="caln"></p></div>
+<h2>Destaques do período</h2><div id="dest"></div>
+<h2>Evolução aeróbica</h2><div class="box"><div class="bar" id="eff" style="margin:0"></div><p id="efn" style="margin-top:10px"></p><div class="plot hz" id="efp"></div></div>
+<h2>Curva de potência</h2><div class="box"><p id="potn"></p><div class="plot hz" id="pot"></div><div id="potl" style="margin-top:14px"></div></div>
 <h2>Zonas de frequência cardíaca</h2><div class="box">
 <div class="bar" id="zf" style="margin:0"></div><p id="zn" style="margin-top:10px"></p>
 <div class="plot hz" id="hz"></div><div class="axis" id="hza"></div><div id="zl" style="margin-top:14px"></div></div>
@@ -122,7 +132,7 @@ $('cmpn').textContent=p?'Comparado com '+br(p[0])+' a '+br(p[1])+'.':'All time n
 const dias=a=>new Set(a.map(x=>x.d.slice(0,10))).size;
 const T=(l,f,fmt)=>{const d=el('div'),o=ant&&f(ant);d.append(el('span','big',fmt(f(cur))),el('small','',l+(ant?', antes '+fmt(o)+' ':'')),delta(f(cur),o));return d};
 $('tot').replaceChildren(T('em movimento',a=>sum(a,'t'),hm),T('km',a=>Math.round(sum(a,'km')),nf),T('treinos',a=>a.length,nf),T('dias ativos',dias,nf));
-lanes();chart();hist();
+lanes();chart();hist();extras();
 $('ult').replaceChildren(...(cur.length?cur.slice(0,10).map(a=>link(a.id,a.n,a.km?nf(a.km)+' km':hm(a.t),dm(a.d),a.k)):[el('p','','Nenhum treino nesse intervalo.')]))}
 
 const media=(a,f)=>{const v=a.filter(x=>x[f]);return v.length?Math.round(v.reduce((q,x)=>q+x[f]*x.t,0)/sum(v,'t')):null};
@@ -180,11 +190,59 @@ const e=link(null,z+', '+r+' bpm',hm(Z[i]),(tot?Math.round(Z[i]/tot*100):0)+'%')
 
 const load=()=>render();
 const RECS=[['1 km','3:14',2023,'8972251086'],['5 km','18:22',2023,'9821850161'],['10 km','38:56',2026,'17562283109'],['Meia maratona','1:26:08',2026,'20540548436'],['Maratona','3:17:16',2023,'9201415031'],['Potência 5 min','296 W',2025,'16230686351'],['Potência 20 min','244 W',2026,'17469692341'],['Potência 1 h','215 W',2025,'16181007344']];
+const ALVO={total:'3:55:35',pernas:[['Natação','2 km','S','1:35 /100m','31:40',95],['T1','','','','3:00'],['Bike','80 km','B','38,0 km/h','2:06:19',38],['T2','','','','2:00'],['Corrida','18 km','R','4:02 /km','1:12:36',242]]};
+function parciais(){const h=D(HOJE),p=PROVAS.find(x=>D(x.data)>=h);$('parc').hidden=!p||!p.nome.startsWith('T100');if($('parc').hidden)return;
+const ini=move(HOJE,0,0,-55),rec=todos.filter(a=>a.d.slice(0,10)>=ini);
+$('parc').replaceChildren(el('small','','Parciais-alvo do T100'),el('div','big',ALVO.total),...ALVO.pernas.map(([nome,dist,k,alvo,tempo,v])=>{const r=el('div','perna'),l=el('span','',nome+(dist?' '+dist:''));
+let nota='';if(k){const m=ritmo(rec.filter(a=>a.k==k),k);if(m!=null){const dif=k=='B'?v-m:m-v;
+nota='Treino: '+fr(m,k)+(dif>0?(k=='B'?', faltam '+nf(dif)+' km/h':', faltam '+Math.round(dif)+(k=='S'?' s/100m':' s/km')):', no alvo')}else nota='Sem treino nas últimas 8 semanas'}
+r.append(l,el('span','',alvo),el('strong','',tempo));if(nota)r.append(el('em','',nota));return r}),el('small','','"Treino" é a média de todos os treinos das últimas 8 semanas, incluindo os leves.'))}
+
+function calendario(){const porDia={};for(const a of cur){const d=a.d.slice(0,10);(porDia[d]??=[]).push(a)}
+const ini=de||(cur.length?cur[cur.length-1].d.slice(0,10):ate),dias=[];for(let s=ini;s<=ate;s=move(s,0,0,1))dias.push(s);
+let seq=0,maior=0;for(const d of dias){seq=porDia[d]?seq+1:0;maior=Math.max(maior,seq)}
+let atual=0,i=dias.length-1;if(dias[i]==HOJE&&!porDia[HOJE])i--;for(;i>=0&&porDia[dias[i]];i--)atual++;
+const T=(l,v)=>{const d=el('div');d.append(el('span','big',v),el('small','',l));return d};
+$('seq').replaceChildren(T('sequência atual',atual+' d'),T('maior sequência',maior+' d'),T('dias de descanso',dias.filter(d=>!porDia[d]).length));
+const vis=dias.slice(-371),vazios=vis.length?(D(vis[0]).getDay()+6)%7:0;
+$('cal').replaceChildren(...Array.from({length:vazios},()=>el('span')),...vis.map(d=>{const a=porDia[d]||[],t=sum(a,'t'),b=el('button','dia');
+if(t)b.style.background=`color-mix(in srgb,var(--R) ${Math.round(Math.min(1,.25+t/14400)*100)}%,var(--card))`;
+const txt=br(d)+': '+(a.length?hm(t)+'. '+a.map(x=>N[x.k]+' '+hm(x.t)).join(', '):'descanso');b.title=txt;b.setAttribute('aria-label',txt);b.onclick=()=>$('dinfo').textContent=txt;return b}));
+$('cal').scrollLeft=9999;$('caln').textContent=dias.length>371?'O quadro mostra as últimas 53 semanas; os números consideram o intervalo todo.':''}
+
+function destaques(){const top=(a,f)=>a.reduce((m,x)=>!m||f(x)>f(m)?x:m,null),out=[];
+const item=(titulo,a,valor)=>{if(a)out.push(link(a.id,titulo+': '+a.n,valor(a),dm(a.d),a.k))};
+item('Mais longo',top(cur,a=>a.t),a=>hm(a.t));
+item('Maior altimetria',top(cur.filter(a=>a.up>0),a=>a.up),a=>nf(Math.round(a.up))+' m');
+item('Pedal mais longo',top(cur.filter(a=>a.k=='B'),a=>a.km),a=>nf(a.km)+' km');
+item('Corrida mais longa',top(cur.filter(a=>a.k=='R'),a=>a.km),a=>nf(a.km)+' km');
+item('Melhor ritmo de corrida',top(cur.filter(a=>a.k=='R'&&a.km>=3&&a.t),a=>a.km/a.t),a=>fr(a.t/a.km,'R'));
+item('Pedal mais rápido',top(cur.filter(a=>a.k=='B'&&a.km>=10&&a.t),a=>a.km/a.t),a=>fr(a.km/a.t*3600,'B'));
+const sem={};for(const a of cur){const d=a.d.slice(0,10),s=move(d,0,0,-((D(d).getDay()+6)%7));sem[s]=(sem[s]||0)+a.t}
+const s=Object.entries(sem).sort((a,b)=>b[1]-a[1])[0];if(s)out.push(link(null,'Semana mais pesada',hm(s[1]),dm(s[0])));
+$('dest').replaceChildren(...(out.length?out:[el('p','','Sem treinos nesse intervalo.')]))}
+
+let efk='R';
+function eficiencia(){$('eff').replaceChildren(...[['R','Corrida'],['B','Bike']].map(([k,l])=>btn(l,efk==k,()=>{efk=k;eficiencia()})));
+const v=cur.filter(a=>a.k==efk&&a.hr&&a.t&&(efk=='B'?a.w:a.km)),m={};for(const a of v)(m[a.d.slice(0,7)]??=[]).push(a);
+const meses=Object.keys(m).sort().slice(-24),val=a=>a.reduce((q,x)=>q+(efk=='B'?x.w:x.km*1000/(x.t/60))/x.hr*x.t,0)/sum(a,'t'),V=meses.map(x=>val(m[x]));
+const max=Math.max(...V),min=Math.min(...V),f=x=>x.toFixed(2).replace('.',',');
+$('efn').textContent=(efk=='R'?'Metros percorridos por batimento':'Watts por batimento')+', por mês. Mais alto é melhor; calor e relevo influenciam.'+(V.length?'':' Sem dados nesse intervalo.');
+$('efp').replaceChildren(...V.map((x,i)=>{const c=el('span'),b=el('i');b.style.height=(max==min?70:25+(x-min)/(max-min)*65)+'%';b.style.background=`var(--${efk})`;c.title=meses[i]+': '+f(x);c.append(el('small','',V.length<=12?f(x):''),b,el('small','',meses[i].slice(5)));return c}))}
+
+const DUR=[[5,'5s'],[15,'15s'],[30,'30s'],[60,'1m'],[120,'2m'],[180,'3m'],[300,'5m'],[480,'8m'],[600,'10m'],[900,'15m'],[1200,'20m'],[1800,'30m'],[2700,'45m'],[3600,'1h']];
+function potencia(){const best=DUR.map(([s])=>cur.reduce((m,a)=>a.p&&a.p[s]>(m?m.p[s]:0)?a:m,null)),max=Math.max(1,...best.map((a,i)=>a?a.p[DUR[i][0]]:0));
+$('pot').replaceChildren(...DUR.map(([s,l],i)=>{const a=best[i],c=el('span'),b=el('i');b.style.height=a?a.p[s]/max*80+'%':'0';b.style.background='var(--B)';c.append(el('small','',a?a.p[s]:'–'),b,el('small','',l));return c}));
+$('potl').replaceChildren(...[[5,'5 segundos'],[60,'1 minuto'],[300,'5 minutos'],[1200,'20 minutos'],[3600,'1 hora']].flatMap(([s,l])=>{const a=best[DUR.findIndex(d=>d[0]==s)];return a?[link(a.id,l+': '+a.n,a.p[s]+' W',dm(a.d))]:[]}));
+$('potn').textContent=best.some(Boolean)?'Melhor potência média em watts para cada duração, dentro do intervalo.':'Sem dados de potência lidos nesse intervalo.'}
+function extras(){parciais();calendario();destaques();eficiencia();potencia()}
+
 function prova(){const h=D(HOJE);const F=PROVAS.map(p=>({...p,n:Math.round((D(p.data)-h)/864e5)})).filter(p=>p.n>=0);
 if(!F.length){$('prova').hidden=true;return}const [p,...resto]=F;
 $('pn').textContent=p.nome;$('dias').textContent=p.n;$('pd').textContent=(p.n>1?'dias para a largada, em ':p.n==1?'dia para a largada, em ':'É hoje, ')+br(p.data)+'. '+p.dist+'.';$('pm').textContent=p.meta;
 $('prox').replaceChildren(...resto.map(r=>{const e=el('div','',`Depois: ${r.nome}, em ${br(r.data)} (${r.n} dias). ${r.dist}. ${r.meta}.`);e.style.cssText='border-top:1px solid #555;margin-top:14px;padding-top:10px';return e}))}
 prova();render();
+for(const h of [$('prova'),...document.querySelectorAll('h2')]){const t=h.id=='prova'?'Prova':h.textContent.replace('Zonas de frequência cardíaca','Zonas').replace('Recordes no Strava','Recordes').replace('Destaques do período','Destaques').replace('Por modalidade','Modalidades').replace('Volume acumulado','Volume').replace('Evolução aeróbica','Evolução').replace('Curva de potência','Potência').replace('Últimos treinos','Treinos');$('nav').append(btn(t,false,()=>h.scrollIntoView({behavior:'smooth'})))}
 for(const i of ['de','ate'])$(i).onchange=()=>{const a=$('de').value,b=$('ate').value;if(a&&b&&a<=b){preset='';de=a;ate=b;load()}};
 $('rec').replaceChildren(...RECS.map(r=>link(r[3],r[0],r[1],String(r[2]))));
 (async()=>{$('msg').textContent='Carregando…';
