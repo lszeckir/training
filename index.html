@@ -188,7 +188,7 @@ $('leg').replaceChildren(...K.map(k=>{const e=btn('',sel==k,()=>{sel=sel==k?'':k
 $('mo').replaceChildren(btn('Tempo',mode=='t',()=>{mode='t';chart()}),btn('Sessões',mode=='n',()=>{mode='n';chart()}),...(n>31&&n<=400?[btn('Semanal',gran=='w',()=>{gran='w';chart()}),btn('Mensal',gran=='m',()=>{gran='m';chart()})]:[]));
 $('plot').replaceChildren(...[...B].map(([s,w])=>{const b=el('button','col');
 for(const k of [...K].reverse()){const i=el('i');i.style.cssText=`height:${val(w.filter(a=>a.k==k))/max*100}%;background:var(--${k});opacity:${sel&&sel!=k?.12:1}`;b.append(i)}
-const txt=(g=='w'?'Semana de ':'')+lab(s)+': '+fmt(val(w));b.setAttribute('aria-label',txt);b.onclick=()=>$('info').textContent=txt+'. '+K.map(k=>N[k]+' '+fmt(val(w.filter(a=>a.k==k)))).join(', ');return b}));
+const txt=(g=='w'?'Semana de ':'')+lab(s)+': '+fmt(val(w));b.setAttribute('aria-label',txt);b.onclick=()=>$('info').textContent=val(w)?txt+'. '+K.filter(k=>val(w.filter(a=>a.k==k))).map(k=>N[k]+' '+fmt(val(w.filter(a=>a.k==k)))).join(', '):txt;return b}));
 const ks=[...B.keys()];
 if(g=='d')$('axis').replaceChildren(...[ks[0],ks[ks.length>>1],ks[ks.length-1]].map(x=>el('span','',x?lab(x):'')));
 else{const marks=[];let last='';ks.forEach((x,i)=>{const m=(g=='w'?move(x,0,0,6):x+'-01').slice(0,7),c=m>ate.slice(0,7)?ate.slice(0,7):m;if(c!=last){marks.push([i,c]);last=c}});
