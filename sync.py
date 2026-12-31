@@ -85,6 +85,18 @@ def main():
     json.dump({'at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'activities': lista},
               open('public/data.json', 'w'), ensure_ascii=False)
     print(len(lista), 'atividades;', ocultas, 'ocultas')
+    # resumo por mês, para conferir com o Strava
+    res = {}
+    for x in lista:
+        c = res.setdefault(x['d'][:7], {})
+        c[x['k']] = c.get(x['k'], 0) + 1
+    for x in brutas:
+        if not x.get('type'):
+            c = res.setdefault((x.get('start_date_local') or '?')[:7], {})
+            c['ocultas'] = c.get('ocultas', 0) + 1
+    for mes in sorted(res):
+        if mes >= '2026':
+            print('MES', mes, json.dumps(res[mes], sort_keys=True))
 
 if __name__ == '__main__':
     main()
