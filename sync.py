@@ -69,6 +69,27 @@ def juntar(lista):
     saida += [x for x in livres if not ini <= x['d'][:10] <= fim]
     return sorted(saida, key=lambda x: x['d'], reverse=True)
 
+def garmin(lista):
+    """Preenche batimentos e potência que faltam com o CSV exportado do Garmin Connect (garmin.json)."""
+    try:
+        linhas = json.load(open('garmin.json'))
+    except (OSError, ValueError):
+        return lista
+    quando = lambda x: datetime.fromisoformat(x['d'][:19])
+    for g in linhas:
+        perto = [x for x in lista if x['k'] == g['k'] and abs((quando(x) - quando(g)).total_seconds()) <= 600]
+        if not perto:
+            continue
+        x = min(perto, key=lambda x: abs((quando(x) - quando(g)).total_seconds()))
+        x['hr'] = x.get('hr') or g['hr']
+        x['w'] = x.get('w') or g.get('w', 0)
+        # sem o registro segundo a segundo, o treino inteiro conta na FC média
+        if not x.get('z'):
+            x['z'] = {str(x['hr'] and round(x['hr'])): x['t']}
+        if g.get('p20') and not x.get('p'):
+            x['p'] = {'1200': g['p20']}
+    return lista
+
 def main():
     try:
         cache = json.load(open('cache.json'))
@@ -102,7 +123,7 @@ def main():
     json.dump(cache, open('cache.json', 'w'))
     if not lista:
         raise SystemExit(f'Nenhuma atividade legível ({ocultas} ocultas). Conecte o Garmin direto ao intervals.icu.')
-    do_intervals, lista = lista, juntar(lista)
+    do_intervals, lista = lista, garmin(juntar(lista))
     os.makedirs('public', exist_ok=True)
     json.dump({'at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'activities': lista},
               open('public/data.json', 'w'), ensure_ascii=False)

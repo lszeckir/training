@@ -203,7 +203,7 @@ function hist(){const B={},Z=Array(7).fill(0);let n=0,tem=0;
 for(const a of cur){if(zs&&a.k!=zs)continue;tem++;if(!a.z||!Object.keys(a.z).length)continue;n++;const T=a.k=='B'?ZBK:ZR;
 for(const h in a.z){const z=zi(+h,T),b=Math.floor(h/5)*5;(B[b]??=Array(7).fill(0))[z]+=a.z[h];Z[z]+=a.z[h]}}
 $('zf').replaceChildren(...[['','Todos'],['R','Corrida'],['B','Bike'],['S','Natação']].map(([k,l])=>btn(l,zs==k,()=>{zs=k;hist()})));
-$('zn').textContent=`Minutos por faixa de 5 bpm, pelo registro de FC. ${n} de ${tem} treinos com FC lida.`;
+$('zn').textContent=`Minutos por faixa de 5 bpm, pelo registro de FC. ${n} de ${tem} treinos com FC lida. Quando só há a FC média do treino, todo o tempo entra nela.`;
 const bs=Object.keys(B).map(Number),lo=Math.min(...bs),hi=Math.max(...bs),tot=Z.reduce((x,y)=>x+y,0),max=Math.max(1,...bs.map(b=>B[b].reduce((x,y)=>x+y,0))),V=[];
 if(bs.length)for(let v=lo;v<=hi;v+=5)V.push(v);
 $('hz').replaceChildren(...V.map(v=>{const c=el('span'),p=B[v]||[],m=Math.round(p.reduce((x,y)=>x+y,0)/60);c.title=v+' a '+(v+4)+' bpm: '+m+' min';c.append(el('small','',V.length<30&&m?m:''));
