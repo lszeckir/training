@@ -66,6 +66,10 @@ h2{scroll-margin-top:60px}#prova{scroll-margin-top:60px}
 #topo div{grid-column:1;grid-row:1;align-self:end;padding:28px}#topo p{color:#f1f0ea;margin-top:6px}#topo h1{margin-bottom:10px;color:#cdf25a}
 @media(max-width:680px){#topo{grid-template-columns:1fr}#topo img,#topo div{grid-column:1}#topo img{height:min(40vh,340px)}#topo div{grid-row:2;padding:20px}}
 .axis{display:flex;justify-content:space-between;font-size:11px;color:var(--mut)}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px;margin:12px 0}.grade .box{margin:0;min-width:0}.grade .larga{grid-column:1/-1}.grade h3{font-size:16px}.grade p{font-size:12px;color:var(--mut)}.grade svg{display:block;width:100%;max-width:460px;margin:auto}.grade svg text{font-size:11px;fill:var(--ink)}.grade svg .sub{fill:var(--mut);font-size:10px}.gr{fill:none;stroke:var(--line)}
+.anual{display:flex;align-items:flex-end;gap:6px;height:210px;margin:10px 0}.anual{justify-content:center}.anual .col{flex:1;max-width:110px;height:100%;display:flex;flex-direction:column;align-items:center;border:0;background:none;padding:0;border-radius:0;min-width:0}.anual .col span{flex:1;width:100%;display:flex;flex-direction:column;justify-content:flex-end}.anual .col i{display:block;width:100%}.anual small{font-size:10px;color:var(--mut)}
+.hb{display:grid;grid-template-columns:74px 1fr 30px;gap:8px;align-items:center;margin:5px 0}.hb small{font-size:11px;color:var(--mut)}.hb i{display:block;height:14px;border-radius:0 4px 4px 0;min-width:1px}
+.box>h3{font-size:16px}.box>h3+p{font-size:12px;color:var(--mut)}#intinfo{font-size:12px;margin-top:8px}.cleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px}.cleg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 </style>
 </head>
 <body>
@@ -94,6 +98,21 @@ h2{scroll-margin-top:60px}#prova{scroll-margin-top:60px}
 <div class="plot" id="plot"></div><div class="axis" id="axis"></div><p id="info" aria-live="polite">Toque em uma barra para ver os detalhes.</p></div>
 <h2>Constância</h2><div class="box"><div class="tot" id="seq" style="margin:0 0 14px"></div><div id="cal"></div><div id="cleg"></div><p id="dinfo" aria-live="polite">Toque em um dia para ver os treinos.</p><p id="caln"></p></div>
 <h2>Destaques do período</h2><div id="dest"></div>
+<h2>Evolução</h2>
+<div class="box"><h3>Intensidade por mês</h3><p>Parte do tempo com batimentos em cada faixa. O número é o percentual leve.</p><div id="int" class="anual"></div><div id="intleg" class="cleg"></div><p id="intinfo" aria-live="polite"></p></div>
+<div class="grade" id="rmes"></div>
+<h2>Estatísticas</h2><div class="bar" id="espf"></div>
+<div class="grade">
+<div class="box larga"><h3>Distância por ano (km)</h3><p>Todo o histórico. Toque em uma barra.</p><div id="anual" class="anual"></div><p id="anoinfo" aria-live="polite"></p></div>
+<div class="box"><h3>Horário dos treinos</h3><p id="horat"></p><div id="hora"></div></div>
+<div class="box"><h3>Média por dia da semana</h3><p id="semt"></p><div id="semana"></div></div>
+</div>
+<p id="escolha">Escolha corrida, bike ou natação para ver distâncias, ritmo e batimentos.</p>
+<div class="grade" id="porsport">
+<div class="box"><h3>Distribuição de distâncias</h3><p>Número de treinos em cada faixa</p><div id="dist"></div></div>
+<div class="box"><h3>Distribuição de ritmo</h3><p id="ritt"></p><div id="rit"></div></div>
+<div class="box larga"><h3 id="dispt"></h3><div id="disp"></div><p id="dispn" aria-live="polite"></p></div>
+</div>
 <h2>Curva de potência</h2><div class="box"><p id="potn"></p><div class="plot hz" id="pot"></div><div id="potl" style="margin-top:14px"></div></div>
 <h2>Zonas de frequência cardíaca</h2><div class="box">
 <div class="bar" id="zf" style="margin:0"></div><p id="zn" style="margin-top:10px"></p>
@@ -232,7 +251,7 @@ item('Corrida mais longa',top(cur.filter(a=>a.k=='R'),a=>a.km),a=>nf(a.km)+' km'
 item('Melhor ritmo de corrida',top(cur.filter(a=>a.k=='R'&&a.km>=3&&a.t),a=>a.km/a.t),a=>fr(a.t/a.km,'R'));
 item('Pedal mais rápido',top(cur.filter(a=>a.k=='B'&&a.km>=10&&a.t),a=>a.km/a.t),a=>fr(a.km/a.t*3600,'B'));
 const sem={};for(const a of cur){const d=a.d.slice(0,10),s=move(d,0,0,-((D(d).getDay()+6)%7));sem[s]=(sem[s]||0)+a.t}
-const s=Object.entries(sem).sort((a,b)=>b[1]-a[1])[0];if(s)out.push(link(null,'Semana mais pesada',hm(s[1]),dm(s[0]),null,'cal'));
+const s=Object.entries(sem).sort((a,b)=>b[1]-a[1])[0];if(s)out.push(link(null,'Semana mais pesada ('+dm(s[0])+' a '+dm(move(s[0],0,0,6))+')',hm(s[1]),'',null,'cal'));
 $('dest').replaceChildren(...(out.length?out:[el('p','','Sem treinos nesse intervalo.')]))}
 
 
@@ -241,7 +260,85 @@ function potencia(){const best=DUR.map(([s])=>cur.reduce((m,a)=>a.p&&a.p[s]>(m?m
 $('pot').replaceChildren(...DUR.map(([s,l],i)=>{const a=best[i],c=el('span'),b=el('i');b.style.height=a?a.p[s]/max*80+'%':'0';b.style.background='var(--B)';c.append(el('small','',a?a.p[s]:'–'),b,el('small','',l));return c}));
 $('potl').replaceChildren(...[[5,'5 segundos'],[60,'1 minuto'],[300,'5 minutos'],[1200,'20 minutos'],[3600,'1 hora']].flatMap(([s,l])=>{const a=best[DUR.findIndex(d=>d[0]==s)];return a?[link(a.id,l+': '+a.n,a.p[s]+' W',dm(a.d))]:[]}));
 $('potn').textContent=best.some(Boolean)?'Melhor potência média em watts para cada duração, dentro do intervalo.':'Sem dados de potência lidos nesse intervalo.'}
-function extras(){parciais();calendario();destaques();potencia()}
+let esp='R',anoSel='';
+const COR=()=>esp?`var(--${esp})`:'var(--ink)',LIN=()=>esp?`var(--${esp}t)`:'var(--ink)';
+const svg=(t,at={},x)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in at)e.setAttribute(k,at[k]);if(x!=null)e.textContent=x;return e};
+const quadro=(id,w,h,alt)=>{const s=svg('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':alt});$(id).replaceChildren(s);return s};
+const vazio=(id,t)=>$(id).replaceChildren(el('p','',t));
+function radar(id,nomes,V,fmt,alt){if(!V.some(v=>v))return vazio(id,'Sem treinos nesse intervalo.');
+const s=quadro(id,320,270,alt+': '+nomes.map((n,i)=>n&&n+' '+fmt(V[i])).filter(Boolean).join(', ')),cx=160,cy=135,R=92,max=Math.max(...V),
+pt=(i,r)=>{const a=i/V.length*2*Math.PI-Math.PI/2;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]},pol=f=>V.map((v,i)=>pt(i,f(v,i)).join(',')).join(' ');
+for(const q of [.25,.5,.75,1])s.append(svg('polygon',{points:pol(()=>R*q),class:'gr'}));
+V.forEach((v,i)=>{const [x,y]=pt(i,R);s.append(svg('line',{x1:cx,y1:cy,x2:x,y2:y,class:'gr'}));if(!nomes[i])return;
+const [a,b]=pt(i,R+22),t=svg('text',{x:a,y:b,'text-anchor':Math.abs(a-cx)<20?'middle':a>cx?'start':'end'},nomes[i]);if(V.length<=7)t.append(svg('tspan',{x:a,dy:12,class:'sub'},fmt(v)));s.append(t)});
+s.append(svg('polygon',{points:pol(v=>R*v/max),style:`fill:${COR()};fill-opacity:.3;stroke:${LIN()};stroke-width:2`}))}
+const FAIXAS={R:[[5,8,10,12,15,18,21,30],'km'],B:[[20,30,40,60,80,100],'km'],S:[[1,1.5,2,2.5,3],'km']};
+const RIT={R:[180,420,10],B:[20,44,2],S:[80,160,5]};
+const valRitmo=a=>esp=='B'?a.km/a.t*3600:esp=='S'?a.t/a.km/10:a.t/a.km;
+function estat(){$('espf').replaceChildren(...[['','Todos'],['R','Corrida'],['B','Bike'],['S','Natação']].map(([k,l])=>btn(l,esp==k,()=>{esp=k;estat()})));
+const fil=a=>esp?a.k==esp:true,v=cur.filter(fil);
+/* distância por ano: todos os anos carregados */
+const ks=esp?[esp]:['S','B','R'],anos={};for(const a of todos)if(ks.includes(a.k)){const y=a.d.slice(0,4);anos[y]??={S:0,B:0,R:0};anos[y][a.k]+=a.km}
+const Y=Object.keys(anos).sort(),tot=y=>ks.reduce((q,k)=>q+anos[y][k],0),max=Math.max(1,...Y.map(tot));
+const txtAno=y=>y+': '+nf(Math.round(tot(y)))+' km'+(esp?'':' ('+ks.map(k=>N[k]+' '+nf(Math.round(anos[y][k]))).join(', ')+')');
+$('anual').replaceChildren(...Y.map(y=>{const c=el('button','col'),b=el('span');for(const k of [...ks].reverse()){const i=el('i');i.style.cssText=`height:${anos[y][k]/max*100}%;background:var(--${k})`;b.append(i)}
+c.append(el('small','',nf(Math.round(tot(y)))),b,el('small','',y));c.setAttribute('aria-label',txtAno(y));c.title=txtAno(y);c.onclick=()=>$('anoinfo').textContent=txtAno(y);return c}));
+$('anoinfo').textContent=Y.length?txtAno(Y[Y.length-1]):'';
+/* horário e dia da semana */
+const H=Array(24).fill(0);let nh=0;for(const a of v){const h=+a.d.slice(11,13);if(a.d.length>10){H[h]++;nh++}}
+const P=H.map(x=>nh?x/nh*100:0),pico=P.indexOf(Math.max(...P));
+$('horat').textContent=nh?'Pico: '+pico+'h ('+Math.round(P[pico])+'% dos treinos)':'';
+radar('hora',P.map((_,i)=>i%3?'':i+'h'),P,x=>Math.round(x)+'%','Treinos por horário');
+const S=Array(7).fill(0),C=Array(7).fill(0),dts=new Set();for(const a of v){const d=a.d.slice(0,10),i=(D(d).getDay()+6)%7;S[i]+=esp?a.km:a.t;dts.add(d);if(esp)C[i]++}
+if(!esp)for(const d of dts)C[(D(d).getDay()+6)%7]++;
+$('semt').textContent=esp?'Distância média por treino':'Tempo médio por dia com treino';
+radar('semana',['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],S.map((x,i)=>C[i]?x/C[i]:0),x=>esp?nf(x)+' km':hm(x),'Média por dia da semana');
+$('porsport').hidden=!esp;$('escolha').hidden=!!esp;if(!esp)return;
+/* distribuição de distâncias */
+const [lim]=FAIXAS[esp],d=v.filter(a=>a.km>0&&a.t),n=Array(lim.length+1).fill(0);for(const a of d){const i=lim.findIndex(m=>a.km<m);n[i<0?lim.length:i]++}
+const mn=Math.max(1,...n),rot=i=>i==0?'até '+nf(lim[0]):i==lim.length?nf(lim[i-1])+'+':nf(lim[i-1])+' a '+nf(lim[i]);
+if(d.length)$('dist').replaceChildren(...n.map((x,i)=>{const r=el('div','hb'),t=el('span'),b=el('i');b.style.cssText=`width:${x/mn*100}%;background:${COR()}`;t.append(b);r.append(el('small','',rot(i)+' km'),t,el('small','',x));return r}));else vazio('dist','Sem treinos nesse intervalo.');
+/* distribuição de ritmo */
+const [lo,hi,passo]=RIT[esp],nb=(hi-lo)/passo,B=Array(nb).fill(0);let q=0;for(const a of d){const i=Math.floor((valRitmo(a)-lo)/passo);if(i>=0&&i<nb){B[i]++;q++}}
+const media=ritmo(d,esp);$('ritt').textContent=(esp=='B'?'Velocidade':'Ritmo')+' médio: '+fr(media,esp);
+const eixo=x=>esp=='B'?nf(x):mmss(x);
+if(q){const s=quadro('rit',320,190,'Distribuição de '+(esp=='B'?'velocidade':'ritmo')+', média '+fr(media,esp)),m=Math.max(...B.map((x,i)=>(2*x+(B[i-1]??x)+(B[i+1]??x))/4)),X=i=>10+i/(nb-1)*300,Yp=x=>160-x/m*140;
+const L=B.map((x,i)=>(2*x+(B[i-1]??x)+(B[i+1]??x))/4),pts=L.map((x,i)=>[X(i),Yp(x)]);let cam=`M${pts[0]}`;for(let i=1;i<pts.length;i++){const mx=(pts[i-1][0]+pts[i][0])/2;cam+=` C${mx},${pts[i-1][1]} ${mx},${pts[i][1]} ${pts[i]}`}
+s.append(svg('path',{d:cam+' L310,160 L10,160 Z',style:`fill:${COR()};fill-opacity:.3`}),svg('path',{d:cam,style:`fill:none;stroke:${LIN()};stroke-width:2`}),svg('line',{x1:10,y1:160,x2:310,y2:160,class:'gr'}));
+for(let i=0;i<5;i++)s.append(svg('text',{x:10+i*75,y:178,'text-anchor':i==0?'start':i==4?'end':'middle'},eixo(lo+passo/2+i/4*(hi-lo-passo))))}else vazio('rit','Sem treinos nesse intervalo.');
+/* ritmo x frequência cardíaca */
+$('dispt').textContent=(esp=='B'?'Velocidade':'Ritmo')+' x frequência cardíaca';
+const W=d.filter(a=>a.hr&&valRitmo(a)>=lo&&valRitmo(a)<=hi);
+if(W.length<3){vazio('disp','Poucos treinos com batimentos nesse intervalo.');$('dispn').textContent='';return}
+const hs=W.map(a=>a.hr),vs=W.map(valRitmo),h0=Math.floor(Math.min(...hs)/10)*10,h1=Math.max(h0+10,Math.ceil(Math.max(...hs)/10)*10),v0=Math.min(...vs),v1=Math.max(v0+1,...vs);
+const s=quadro('disp',320,230,'Cada ponto é um treino: '+W.length+' treinos'),X=x=>36+(x-v0)/(v1-v0)*272,Yh=h=>195-(h-h0)/(h1-h0)*180;
+for(let i=0;i<=3;i++){const h=h0+i/3*(h1-h0),x=v0+i/3*(v1-v0);s.append(svg('line',{x1:36,x2:308,y1:Yh(h),y2:Yh(h),class:'gr'}),svg('text',{x:30,y:Yh(h)+3,'text-anchor':'end'},Math.round(h)),svg('text',{x:X(x),y:214,'text-anchor':i==3?'end':'middle'},eixo(x)))}
+for(const a of W){const c=svg('circle',{cx:X(valRitmo(a)),cy:Yh(a.hr),r:4,style:`fill:${COR()};fill-opacity:.55;stroke:${LIN()};stroke-opacity:.6`});const t=br(a.d.slice(0,10))+': '+fr(valRitmo(a),esp)+', '+Math.round(a.hr)+' bpm';c.append(svg('title',{},t));c.onclick=()=>$('dispn').textContent=t;s.append(c)}
+$('dispn').textContent='Cada ponto é um treino ('+W.length+' com batimentos). Toque em um para ver.'}
+function mensal(){const M={};for(const a of cur)(M[a.d.slice(0,7)]??=[]).push(a);return Object.keys(M).sort().slice(-24).map(m=>[m,M[m]])}
+const NM=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'],nm=m=>NM[+m.slice(5,7)-1]+' '+m.slice(2,4);
+function intensidade(){const L=[],NI=['Leve (Z1 e Z2)','Moderado (Z3 e Z4)','Forte (Z5)'],CI=['#4fc3a1','#efbc3c','#e5483f'];
+for(const [m,a] of mensal()){const s=[0,0,0];let com=0,n=0;for(const x of a){if(x.k=='F')continue;n++;if(!x.z)continue;let tem=0;for(const [h,seg] of Object.entries(x.z)){const i=zi(+h,x.k=='B'?ZBK:ZR);s[i<2?0:i<4?1:2]+=seg;tem=1}com+=tem}
+const t=s[0]+s[1]+s[2];if(t)L.push([m,s.map(v=>v/t*100),com,n])}
+if(!L.length){vazio('int','Sem treinos com batimentos nesse intervalo.');$('intinfo').textContent='';$('intleg').replaceChildren();return}
+const txt=([m,p,com,n])=>nm(m)+': '+NI.map((l,i)=>l.split(' ')[0]+' '+Math.round(p[i])+'%').join(', ')+'. Batimentos em '+com+' de '+n+' treinos.';
+$('int').replaceChildren(...L.map(x=>{const c=el('button','col'),b=el('span');for(const i of [2,1,0]){const e=el('i');e.style.cssText=`height:${x[1][i]}%;background:${CI[i]}`;b.append(e)}
+c.append(el('small','',Math.round(x[1][0])+'%'),b,el('small','',NM[+x[0].slice(5,7)-1]));c.setAttribute('aria-label',txt(x));c.title=txt(x);c.onclick=()=>$('intinfo').textContent=txt(x);return c}));
+$('intinfo').textContent=txt(L[L.length-1]);
+$('intleg').replaceChildren(...NI.map((n,i)=>{const x=el('span'),b=el('i');b.style.background=CI[i];x.append(b,n);return x}))}
+function ritmomes(){const M=mensal();$('rmes').replaceChildren(...[['R','Corrida'],['B','Bike'],['S','Natação']].map(([k,l])=>{const c=el('div','box'),tit=el('h3','',l),info=el('p');info.setAttribute('aria-live','polite');c.append(tit,info);
+const P=M.map(([m,a])=>[m,ritmo(a.filter(x=>x.k==k),k)]),V=P.filter(x=>x[1]!=null);
+if(!V.length){info.textContent='Sem treinos nesse intervalo.';return c}
+const txt=([m,v])=>nm(m)+': '+fr(v,k),vals=V.map(x=>x[1]),lo=Math.min(...vals),hi=Math.max(...vals);info.textContent=txt(V[V.length-1])+(k=='B'?'. Mais alto é mais rápido.':'. Mais alto na linha é mais rápido.');
+const s=svg('svg',{viewBox:'0 0 320 150',role:'img','aria-label':l+': '+V.map(txt).join('; ')}),X=i=>P.length>1?44+i/(P.length-1)*264:176,
+Y=v=>{if(hi==lo)return 65;const q=(v-lo)/(hi-lo);return 115-(k=='B'?q:1-q)*100};
+for(const v of hi==lo?[lo]:[lo,(lo+hi)/2,hi])s.append(svg('line',{x1:44,x2:308,y1:Y(v),y2:Y(v),class:'gr'}),svg('text',{x:38,y:Y(v)+3,'text-anchor':'end'},k=='B'?nf(v):mmss(v)));
+let cam='',ant=false;P.forEach(([m,v],i)=>{if(v==null){ant=false;return}cam+=(ant?' L':' M')+X(i)+','+Y(v);ant=true});
+s.append(svg('path',{d:cam,style:`fill:none;stroke:var(--${k}t);stroke-width:2`}));
+const passo=Math.ceil(P.length/8);P.forEach(([m,v],i)=>{if(i%passo==0)s.append(svg('text',{x:X(i),y:140,'text-anchor':'middle'},NM[+m.slice(5,7)-1]));
+if(v==null)return;const p=svg('circle',{cx:X(i),cy:Y(v),r:5,style:`fill:var(--${k});stroke:var(--${k}t)`});p.append(svg('title',{},txt([m,v])));p.onclick=()=>info.textContent=txt([m,v]);s.append(p)});
+c.append(s);return c}))}
+function extras(){parciais();calendario();destaques();intensidade();ritmomes();estat();potencia()}
 
 function prova(){const h=D(HOJE);const F=PROVAS.map(p=>({...p,n:Math.round((D(p.data)-h)/864e5)})).filter(p=>p.n>=0);
 if(!F.length){$('prova').hidden=true;return}const [p,...resto]=F;
