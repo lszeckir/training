@@ -60,7 +60,7 @@ a:hover strong{text-decoration:underline}
 nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:6px;overflow-x:auto;background:var(--bg);padding:10px 0}nav button{white-space:nowrap;padding:5px 12px}
 h2{scroll-margin-top:60px}#prova{scroll-margin-top:60px}
 #parc{border-top:1px solid #555;margin-top:14px;padding-top:12px}.perna{display:grid;grid-template-columns:1fr auto 72px;gap:4px 10px;padding:7px 0;border-bottom:1px solid #444;text-align:left}.perna strong{text-align:right}.perna em{grid-column:1/-1;color:#cdf25a;font-weight:400;font-size:13px;white-space:normal}
-#cal{display:grid;grid-template-rows:repeat(7,13px);grid-auto-flow:column;grid-auto-columns:13px;gap:3px;overflow-x:auto}.dia{padding:0;border-radius:3px;width:13px;height:13px}
+.ico{display:inline-block;width:1.8em}#cleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 0 0;font-size:12px}#cleg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}#cal .cmes,#cal .csem{font-size:10px;color:var(--mut);white-space:nowrap;line-height:13px}#cal .csem{position:sticky;left:0;background:var(--card);z-index:1}#cal{display:grid;grid-template-columns:28px;grid-template-rows:14px repeat(7,13px);grid-auto-flow:column;grid-auto-columns:13px;gap:3px;overflow-x:auto}.dia{padding:0;border-radius:3px;width:13px;height:13px}
 #topo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);background:#161613;color:#f1f0ea;border-radius:24px;overflow:hidden}
 #topo img{grid-column:2;grid-row:1;width:100%;height:440px;object-fit:cover;object-position:60% 20%;display:block}
 #topo div{grid-column:1;grid-row:1;align-self:end;padding:28px}#topo p{color:#f1f0ea;margin-top:6px}#topo h1{margin-bottom:10px;color:#cdf25a}
@@ -92,9 +92,8 @@ h2{scroll-margin-top:60px}#prova{scroll-margin-top:60px}
 <small>Total no período</small><div class="num" id="total"></div><div id="leg"></div>
 <div class="bar" id="mo"></div>
 <div class="plot" id="plot"></div><div class="axis" id="axis"></div><p id="info" aria-live="polite">Toque em uma barra para ver os detalhes.</p></div>
-<h2>Constância</h2><div class="box"><div class="tot" id="seq" style="margin:0 0 14px"></div><div id="cal"></div><p id="dinfo" aria-live="polite">Toque em um dia para ver os treinos.</p><p id="caln"></p></div>
+<h2>Constância</h2><div class="box"><div class="tot" id="seq" style="margin:0 0 14px"></div><div id="cal"></div><div id="cleg"></div><p id="dinfo" aria-live="polite">Toque em um dia para ver os treinos.</p><p id="caln"></p></div>
 <h2>Destaques do período</h2><div id="dest"></div>
-<h2>Evolução aeróbica</h2><div class="box"><div class="bar" id="eff" style="margin:0"></div><p id="efn" style="margin-top:10px"></p><div class="plot hz" id="efp"></div></div>
 <h2>Curva de potência</h2><div class="box"><p id="potn"></p><div class="plot hz" id="pot"></div><div id="potl" style="margin-top:14px"></div></div>
 <h2>Zonas de frequência cardíaca</h2><div class="box">
 <div class="bar" id="zf" style="margin:0"></div><p id="zn" style="margin-top:10px"></p>
@@ -116,8 +115,9 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const D=s=>new Date(s+'T12:00'),br=s=>D(s).toLocaleDateString('pt-BR'),dm=s=>s.slice(8,10)+'/'+s.slice(5,7);
 const move=(s,y,m,d)=>{const x=D(s);x.setFullYear(x.getFullYear()+y,x.getMonth()+m,x.getDate()+d);return iso(x)};
 const btn=(label,on,fn)=>{const b=el('button','',label);b.setAttribute('aria-pressed',on);b.onclick=fn;return b};
-const link=(id,left,right,note,k)=>{const a=el(id?'a':'div','ln');if(id&&/^i?\d+$/.test(id)){a.href=(id[0]=='i'?'https://intervals.icu/activities/':'https://www.strava.com/activities/')+id;a.target='_blank';a.rel='noopener'}
-const l=el('span');if(k){const i=el('i');i.style.setProperty('--k',`var(--${k})`);l.append(i)}l.append(left);a.append(l,el('strong','',right),el('small','',note));return a};
+const ICO={S:'🏊',B:'🚴',R:'🏃',F:'🏋️',cal:'📅'};
+const link=(id,left,right,note,k,ic)=>{const a=el(id?'a':'div','ln');if(id&&/^i?\d+$/.test(id)){a.href=(id[0]=='i'?'https://intervals.icu/activities/':'https://www.strava.com/activities/')+id;a.target='_blank';a.rel='noopener'}
+const l=el('span');if(ic){const i=el('span','ico',ICO[ic]);i.title=N[ic]||'Semana';i.setAttribute('role','img');i.setAttribute('aria-label',i.title);l.append(i)}else if(k){const i=el('i');i.style.setProperty('--k',`var(--${k})`);l.append(i)}l.append(left);a.append(l,el('strong','',right),el('small','',note));return a};
 
 const HOJE=iso(new Date());
 const P={ytd:['Year to date',()=>HOJE.slice(0,4)+'-01-01'],d7:['7 dias',()=>move(HOJE,0,0,-6)],d21:['21 dias',()=>move(HOJE,0,0,-20)],m3:['3 meses',()=>move(HOJE,0,-3,1)],m12:['12 meses',()=>move(HOJE,-1,0,1)],all:['All time',()=>'']};
@@ -210,13 +210,21 @@ let atual=0,i=dias.length-1;if(dias[i]==HOJE&&!porDia[HOJE])i--;for(;i>=0&&porDi
 const T=(l,v)=>{const d=el('div');d.append(el('span','big',v),el('small','',l));return d};
 $('seq').replaceChildren(T('sequência atual',atual+' d'),T('maior sequência',maior+' d'),T('dias de descanso',dias.filter(d=>!porDia[d]).length));
 const vis=dias.slice(-371),vazios=vis.length?(D(vis[0]).getDay()+6)%7:0;
-$('cal').replaceChildren(...Array.from({length:vazios},()=>el('span')),...vis.map(d=>{const a=porDia[d]||[],t=sum(a,'t'),b=el('button','dia');
-if(t)b.style.background=`color-mix(in srgb,var(--R) ${Math.round(Math.min(1,.25+t/14400)*100)}%,var(--card))`;
-const txt=br(d)+': '+(a.length?hm(t)+'. '+a.map(x=>N[x.k]+' '+hm(x.t)).join(', '):'descanso');b.title=txt;b.setAttribute('aria-label',txt);b.onclick=()=>$('dinfo').textContent=txt;return b}));
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'],rot=[];
+['Seg','','Qua','','Sex','','Dom'].forEach((t,i)=>{const x=el('span','csem',t);x.style.gridArea=`${i+2}/1`;rot.push(x)});
+let ult=-1,ultCol=-9;
+const cels=vis.map((d,n)=>{const pos=n+vazios,col=Math.floor(pos/7)+2,m=+d.slice(5,7)-1;
+if(m!=ult){if(col-ultCol<3&&rot.length>7)rot.pop();const x=el('span','cmes',MES[m]+(m==0?' '+d.slice(2,4):''));x.style.gridArea=`1/${col}`;rot.push(x);ult=m;ultCol=col}
+const a=porDia[d]||[],t=sum(a,'t'),b=el('button','dia');b.style.gridArea=`${pos%7+2}/${col}`;
+const por={};for(const x of a)por[x.k]=(por[x.k]||0)+x.t;const k=Object.keys(por).sort((x,y)=>por[y]-por[x])[0];
+if(t)b.style.background=`color-mix(in srgb,var(--${k}) ${Math.round(Math.min(1,.35+t/12000)*100)}%,var(--card))`;
+const txt=br(d)+': '+(a.length?hm(t)+'. '+a.map(x=>N[x.k]+' '+hm(x.t)).join(', '):'descanso');b.title=txt;b.setAttribute('aria-label',txt);b.onclick=()=>$('dinfo').textContent=txt;return b});
+$('cal').replaceChildren(...rot,...cels);
+$('cleg').replaceChildren(...[...['S','B','R','F'].map(k=>[N[k],`var(--${k})`]),['Descanso','var(--line)']].map(([n,c])=>{const x=el('span'),i=el('i');i.style.background=c;x.append(i,n);return x}),el('span','','Cor: modalidade com mais tempo no dia. Mais forte: treino mais longo.'));
 $('cal').scrollLeft=9999;$('caln').textContent=dias.length>371?'O quadro mostra as últimas 53 semanas; os números consideram o intervalo todo.':''}
 
 function destaques(){const top=(a,f)=>a.reduce((m,x)=>!m||f(x)>f(m)?x:m,null),out=[];
-const item=(titulo,a,valor)=>{if(a)out.push(link(a.id,titulo+': '+a.n,valor(a),dm(a.d),a.k))};
+const item=(titulo,a,valor)=>{if(a)out.push(link(a.id,titulo+': '+a.n,valor(a),dm(a.d),null,a.k))};
 item('Mais longo',top(cur,a=>a.t),a=>hm(a.t));
 item('Maior altimetria',top(cur.filter(a=>a.up>0),a=>a.up),a=>nf(Math.round(a.up))+' m');
 item('Pedal mais longo',top(cur.filter(a=>a.k=='B'),a=>a.km),a=>nf(a.km)+' km');
@@ -224,30 +232,23 @@ item('Corrida mais longa',top(cur.filter(a=>a.k=='R'),a=>a.km),a=>nf(a.km)+' km'
 item('Melhor ritmo de corrida',top(cur.filter(a=>a.k=='R'&&a.km>=3&&a.t),a=>a.km/a.t),a=>fr(a.t/a.km,'R'));
 item('Pedal mais rápido',top(cur.filter(a=>a.k=='B'&&a.km>=10&&a.t),a=>a.km/a.t),a=>fr(a.km/a.t*3600,'B'));
 const sem={};for(const a of cur){const d=a.d.slice(0,10),s=move(d,0,0,-((D(d).getDay()+6)%7));sem[s]=(sem[s]||0)+a.t}
-const s=Object.entries(sem).sort((a,b)=>b[1]-a[1])[0];if(s)out.push(link(null,'Semana mais pesada',hm(s[1]),dm(s[0])));
+const s=Object.entries(sem).sort((a,b)=>b[1]-a[1])[0];if(s)out.push(link(null,'Semana mais pesada',hm(s[1]),dm(s[0]),null,'cal'));
 $('dest').replaceChildren(...(out.length?out:[el('p','','Sem treinos nesse intervalo.')]))}
 
-let efk='R';
-function eficiencia(){$('eff').replaceChildren(...[['R','Corrida'],['B','Bike']].map(([k,l])=>btn(l,efk==k,()=>{efk=k;eficiencia()})));
-const v=cur.filter(a=>a.k==efk&&a.hr&&a.t&&(efk=='B'?a.w:a.km)),m={};for(const a of v)(m[a.d.slice(0,7)]??=[]).push(a);
-const meses=Object.keys(m).sort().slice(-24),val=a=>a.reduce((q,x)=>q+(efk=='B'?x.w:x.km*1000/(x.t/60))/x.hr*x.t,0)/sum(a,'t'),V=meses.map(x=>val(m[x]));
-const max=Math.max(...V),min=Math.min(...V),f=x=>x.toFixed(2).replace('.',',');
-$('efn').textContent=(efk=='R'?'Metros percorridos por batimento':'Watts por batimento')+', por mês. Mais alto é melhor; calor e relevo influenciam.'+(V.length?'':' Sem dados nesse intervalo.');
-$('efp').replaceChildren(...V.map((x,i)=>{const c=el('span'),b=el('i');b.style.height=(max==min?70:25+(x-min)/(max-min)*65)+'%';b.style.background=`var(--${efk})`;c.title=meses[i]+': '+f(x);c.append(el('small','',V.length<=12?f(x):''),b,el('small','',meses[i].slice(5)));return c}))}
 
 const DUR=[[5,'5s'],[15,'15s'],[30,'30s'],[60,'1m'],[120,'2m'],[180,'3m'],[300,'5m'],[480,'8m'],[600,'10m'],[900,'15m'],[1200,'20m'],[1800,'30m'],[2700,'45m'],[3600,'1h']];
 function potencia(){const best=DUR.map(([s])=>cur.reduce((m,a)=>a.p&&a.p[s]>(m?m.p[s]:0)?a:m,null)),max=Math.max(1,...best.map((a,i)=>a?a.p[DUR[i][0]]:0));
 $('pot').replaceChildren(...DUR.map(([s,l],i)=>{const a=best[i],c=el('span'),b=el('i');b.style.height=a?a.p[s]/max*80+'%':'0';b.style.background='var(--B)';c.append(el('small','',a?a.p[s]:'–'),b,el('small','',l));return c}));
 $('potl').replaceChildren(...[[5,'5 segundos'],[60,'1 minuto'],[300,'5 minutos'],[1200,'20 minutos'],[3600,'1 hora']].flatMap(([s,l])=>{const a=best[DUR.findIndex(d=>d[0]==s)];return a?[link(a.id,l+': '+a.n,a.p[s]+' W',dm(a.d))]:[]}));
 $('potn').textContent=best.some(Boolean)?'Melhor potência média em watts para cada duração, dentro do intervalo.':'Sem dados de potência lidos nesse intervalo.'}
-function extras(){parciais();calendario();destaques();eficiencia();potencia()}
+function extras(){parciais();calendario();destaques();potencia()}
 
 function prova(){const h=D(HOJE);const F=PROVAS.map(p=>({...p,n:Math.round((D(p.data)-h)/864e5)})).filter(p=>p.n>=0);
 if(!F.length){$('prova').hidden=true;return}const [p,...resto]=F;
 $('pn').textContent=p.nome;$('dias').textContent=p.n;$('pd').textContent=(p.n>1?'dias para a largada, em ':p.n==1?'dia para a largada, em ':'É hoje, ')+br(p.data)+'. '+p.dist+'.';$('pm').textContent=p.meta;$('hc').textContent=(p.n?p.n+(p.n==1?' dia':' dias')+' para o ':'Hoje: ')+p.nome;
 $('prox').replaceChildren(...resto.map(r=>{const e=el('div','',`Depois: ${r.nome}, em ${br(r.data)} (${r.n} dias). ${r.dist}. ${r.meta}.`);e.style.cssText='border-top:1px solid #555;margin-top:14px;padding-top:10px';return e}))}
 prova();render();
-for(const h of [$('prova'),...document.querySelectorAll('h2')]){const t=h.id=='prova'?'Prova':h.textContent.replace('Zonas de frequência cardíaca','Zonas').replace('Recordes no Strava','Recordes').replace('Destaques do período','Destaques').replace('Por modalidade','Modalidades').replace('Volume acumulado','Volume').replace('Evolução aeróbica','Evolução').replace('Curva de potência','Potência').replace('Últimos treinos','Treinos');$('nav').append(btn(t,false,()=>h.scrollIntoView({behavior:'smooth'})))}
+for(const h of [$('prova'),...document.querySelectorAll('h2')]){const t=h.id=='prova'?'Prova':h.textContent.replace('Zonas de frequência cardíaca','Zonas').replace('Recordes no Strava','Recordes').replace('Destaques do período','Destaques').replace('Por modalidade','Modalidades').replace('Volume acumulado','Volume').replace('Curva de potência','Potência').replace('Últimos treinos','Treinos');$('nav').append(btn(t,false,()=>h.scrollIntoView({behavior:'smooth'})))}
 for(const i of ['de','ate'])$(i).onchange=()=>{const a=$('de').value,b=$('ate').value;if(a&&b&&a<=b){preset='';de=a;ate=b;load()}};
 $('rec').replaceChildren(...RECS.map(r=>link(r[3],r[0],r[1],String(r[2]))));
 (async()=>{$('msg').textContent='Carregando…';
