@@ -171,7 +171,7 @@ $('modm').replaceChildren(...[[0,'Total'],[7,'Média semanal'],[1,'Média diári
 $('modn').textContent=med?'Média sobre os '+n+' dias do período, contando os dias de descanso. Ritmo, FC e potência são médias dos treinos.':'';
 $('mod').replaceChildren(...K.map(k=>{const a=cur.filter(x=>x.k==k),o=ant&&ant.filter(x=>x.k==k),c=el('article','lane');c.style.setProperty('--k',`var(--${k})`);
 const head=el('header'),val=(x,d)=>k=='F'?hm(sum(x,'t')/d):dist(sum(x,'km')/d,k);
-head.append(el('h3','',N[k]),el('span','num',val(a,q)));if(un)head.append(el('span','',un.trim()));else if(n>=7){const w=el('strong','',val(a,n/7)+' por semana');w.style.fontSize='1.25rem';head.append(w)}if(o){const s=el('span','',`antes ${val(o,qo)} `);s.append(delta(sum(a,k=='F'?'t':'km')/q,sum(o,k=='F'?'t':'km')/qo));head.append(s)}
+head.append(el('h3','',N[k]),el('span','num',val(a,q)));if(un)head.append(el('span','',un.trim()));else if(n>=7){const w=el('strong','',(k=='F'?hm(sum(a,'t')/(n/7)):nf(sum(a,'km')/(n/7))+' km')+' por semana');w.style.fontSize='1.25rem';head.append(w)}if(o){const s=el('span','',`antes ${val(o,qo)} `);s.append(delta(sum(a,k=='F'?'t':'km')/q,sum(o,k=='F'?'t':'km')/qo));head.append(s)}
 const st=el('dl'),add=(l,v,sub)=>{const d=el('div');d.append(el('dt','',l),el('dd','',v));if(sub)d.append(el('small','',sub));st.append(d)};
 add('Treinos'+un,dec(a.length/q),o&&'antes '+dec(o.length/qo));
 if(k!='F'){add('Tempo'+un,hm(sum(a,'t')/q),o&&'antes '+hm(sum(o,'t')/qo));add(k=='B'?'Velocidade média':'Ritmo médio',fr(ritmo(a,k),k),o&&'antes '+fr(ritmo(o,k),k))}
