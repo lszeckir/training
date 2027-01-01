@@ -91,7 +91,7 @@ h2{scroll-margin-top:60px}#prova{scroll-margin-top:60px}
 <div class="bar" id="cmp"></div><small id="cmpn"></small> <small id="msg" aria-live="polite"></small>
 
 <div class="tot" id="tot"></div>
-<h2>Por modalidade</h2><div id="mod"></div>
+<h2>Por modalidade</h2><div class="bar" id="modm" style="margin:0 0 6px"></div><p id="modn" style="margin:0 0 12px;font-size:12px;color:var(--mut)"></p><div id="mod"></div>
 <h2>Volume acumulado</h2><div class="box">
 <small>Total no período</small><div class="num" id="total"></div><div id="leg"></div>
 <div class="bar" id="mo"></div>
@@ -140,7 +140,7 @@ const l=el('span');if(ic){const i=el('span','ico',ICO[ic]);i.title=N[ic]||'Seman
 
 const HOJE=iso(new Date());
 const P={ytd:['Year to date',()=>HOJE.slice(0,4)+'-01-01'],d7:['7 dias',()=>move(HOJE,0,0,-6)],d21:['21 dias',()=>move(HOJE,0,0,-20)],m3:['3 meses',()=>move(HOJE,0,-3,1)],m12:['12 meses',()=>move(HOJE,-1,0,1)],all:['All time',()=>'']};
-let preset='ytd',de=P.ytd[1](),ate=HOJE,comp='ano',mode='t',gran='w',zs='',sel='';
+let preset='ytd',de=P.ytd[1](),ate=HOJE,comp='ano',mode='t',gran='w',zs='',sel='',med=0;
 let todos=[],desde=null,cur=[],ant=null,token=0,mcp;
 
 function periodoAnt(){if(!de)return null;if(comp=='ano')return[move(de,-1,0,0),move(ate,-1,0,0)];
@@ -162,13 +162,20 @@ $('ult').replaceChildren(...(cur.length?cur.slice(0,10).map(a=>link(a.id,a.n,a.k
 const media=(a,f)=>{const v=a.filter(x=>x[f]);return v.length?Math.round(v.reduce((q,x)=>q+x[f]*x.t,0)/sum(v,'t')):null};
 const ritmo=(a,k)=>{const d=a.filter(x=>x.km>0),km=sum(d,'km'),t=sum(d,'t');return km&&t?(k=='B'?km/t*3600:k=='S'?t/km/10:t/km):null};
 const fr=(v,k)=>v==null?'–':k=='B'?nf(v)+' km/h':mmss(v)+(k=='S'?' /100m':' /km');
-function lanes(){$('mod').replaceChildren(...K.map(k=>{const a=cur.filter(x=>x.k==k),o=ant&&ant.filter(x=>x.k==k),c=el('article','lane');c.style.setProperty('--k',`var(--${k})`);
-const head=el('header'),val=x=>k=='F'?hm(sum(x,'t')):nf(Math.round(sum(x,'km')))+' km';
-head.append(el('h3','',N[k]),el('span','num',val(a)));if(o){const s=el('span','',`antes ${val(o)} `);s.append(delta(sum(a,k=='F'?'t':'km'),sum(o,k=='F'?'t':'km')));head.append(s)}
+function lanes(){const nd=(a,b)=>Math.round((D(b)-D(a))/864e5)+1,p=periodoAnt();
+const ini=de||(cur.length?cur[cur.length-1].d.slice(0,10):ate),n=nd(ini,ate),m=p?nd(...p):n;
+const q=med?n/med:1,qo=med?m/med:1,un=med==7?' por semana':med==1?' por dia':'';
+const dec=v=>med==1?v.toLocaleString('pt-BR',{maximumFractionDigits:2}):nf(v);
+const dist=(v,k)=>med==1&&k=='S'?Math.round(v*1000)+' m':nf(med?v:Math.round(v))+' km';
+$('modm').replaceChildren(...[[0,'Total'],[7,'Média semanal'],[1,'Média diária']].map(([v,l])=>btn(l,med==v,()=>{med=v;lanes()})));
+$('modn').textContent=med?'Média sobre os '+n+' dias do período, contando os dias de descanso. Ritmo, FC e potência são médias dos treinos.':'';
+$('mod').replaceChildren(...K.map(k=>{const a=cur.filter(x=>x.k==k),o=ant&&ant.filter(x=>x.k==k),c=el('article','lane');c.style.setProperty('--k',`var(--${k})`);
+const head=el('header'),val=(x,d)=>k=='F'?hm(sum(x,'t')/d):dist(sum(x,'km')/d,k);
+head.append(el('h3','',N[k]),el('span','num',val(a,q)));if(un)head.append(el('span','',un.trim()));if(o){const s=el('span','',`antes ${val(o,qo)} `);s.append(delta(sum(a,k=='F'?'t':'km')/q,sum(o,k=='F'?'t':'km')/qo));head.append(s)}
 const st=el('dl'),add=(l,v,sub)=>{const d=el('div');d.append(el('dt','',l),el('dd','',v));if(sub)d.append(el('small','',sub));st.append(d)};
-add('Treinos',a.length,o&&'antes '+o.length);
-if(k!='F'){add('Tempo',hm(sum(a,'t')),o&&'antes '+hm(sum(o,'t')));add(k=='B'?'Velocidade média':'Ritmo médio',fr(ritmo(a,k),k),o&&'antes '+fr(ritmo(o,k),k))}
-if(k=='B'||k=='R')add('Altimetria',nf(Math.round(sum(a,'up')))+' m',o&&'antes '+nf(Math.round(sum(o,'up')))+' m');
+add('Treinos'+un,dec(a.length/q),o&&'antes '+dec(o.length/qo));
+if(k!='F'){add('Tempo'+un,hm(sum(a,'t')/q),o&&'antes '+hm(sum(o,'t')/qo));add(k=='B'?'Velocidade média':'Ritmo médio',fr(ritmo(a,k),k),o&&'antes '+fr(ritmo(o,k),k))}
+if(k=='B'||k=='R')add('Altimetria'+un,nf(Math.round(sum(a,'up')/q))+' m',o&&'antes '+nf(Math.round(sum(o,'up')/qo))+' m');
 const cob=a.filter(x=>x.hr).length+' treinos com FC';
 const hr=media(a,'hr');add('FC média',hr?hr+' bpm':'–',cob);
 if(k=='B'){const w=media(a,'w');add('Potência média',w?w+' W':'–',cob)}
